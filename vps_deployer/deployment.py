@@ -739,12 +739,13 @@ class Reconciler:
             actions.append(Action("REMOVE", "systemd timer"))
             self.remote.run(["systemctl", "disable", "--now", timer_name(self.dep)], sudo=True, check=False)
             self.remote.run(["rm", "-f", self.timer_path], sudo=True)
+            self.remote.run(["systemctl", "reset-failed", timer_name(self.dep)], sudo=True, check=False)
         if self.remote.exists(self.unit_path, sudo=True):
             actions.append(Action("REMOVE", "systemd unit"))
             self.remote.run(["systemctl", "disable", "--now", unit_name(self.dep)], sudo=True, check=False)
             self.remote.run(["rm", "-f", self.unit_path], sudo=True)
             self.remote.run(["systemctl", "daemon-reload"], sudo=True)
-            self.remote.run(["systemctl", "reset-failed"], sudo=True, check=False)
+            self.remote.run(["systemctl", "reset-failed", unit_name(self.dep)], sudo=True, check=False)
         if self.remote.exists(self.env_path, sudo=True):
             actions.append(Action("REMOVE", "environment file"))
             self.remote.run(["rm", "-f", self.env_path], sudo=True)

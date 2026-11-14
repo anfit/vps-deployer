@@ -109,6 +109,13 @@ For HTTP-01 certificate renewal through a Certbot webroot, optionally set
 `acme_webroot` to the same absolute webroot configured for Certbot. The HTTP
 listener serves only `/.well-known/acme-challenge/` from that directory and
 continues redirecting other paths to HTTPS.
+TLS proxies suppress the Nginx version token and add
+`X-Content-Type-Options: nosniff` and a `Referrer-Policy` (default
+`strict-origin-when-cross-origin`) to upstream responses. TLS proxies also add
+one-year HSTS without `includeSubDomains`. Set `referrer_policy: no-referrer`
+or `same-origin` for a stricter application-specific policy. Upstream CSP
+headers remain application-owned. HTTP-only proxies also suppress the version
+token and add the content-type and referrer headers, but do not add HSTS.
 
 ### Service
 

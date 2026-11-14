@@ -131,6 +131,7 @@ class HttpProxy:
     certificate_key: str | None
     websocket: bool = False
     acme_webroot: str | None = None
+    referrer_policy: str = "strict-origin-when-cross-origin"
 
 
 @dataclass(frozen=True)
@@ -335,6 +336,10 @@ class Deployment:
                 if not isinstance(acme_webroot, str):
                     raise ConfigError(f"{source_name}: http_proxy.acme_webroot must be a path")
                 acme_webroot = safe_absolute(acme_webroot, f"{source_name}: http_proxy.acme_webroot")
+            referrer_policy = proxy_data.get("referrer_policy", "strict-origin-when-cross-origin")
+            if (not isinstance(referrer_policy, str) or
+                    referrer_policy not in {"no-referrer", "same-origin", "strict-origin-when-cross-origin"}):
+                raise ConfigError(f"{source_name}: invalid http_proxy.referrer_policy")
             if tls:
                 certificate = safe_absolute(str(_required(proxy_data, "certificate", source_name)), source_name)
                 certificate_key = safe_absolute(str(_required(proxy_data, "certificate_key", source_name)), source_name)
@@ -343,7 +348,7 @@ class Deployment:
                     raise ConfigError(f"{source_name}: HTTP-only proxy must not declare certificates")
                 certificate = certificate_key = None
             proxy = HttpProxy(proxy_name, domain, upstream, tls, certificate, certificate_key,
-                              websocket, acme_webroot)
+                              websocket, acme_webroot, referrer_policy)
         timer_data = data.get("timer")
         timer = None
         if timer_data is not None:

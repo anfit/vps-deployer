@@ -22,10 +22,19 @@ def render_proxy(deployment: Deployment) -> str:
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";"""
+    security_headers = f"""        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header Referrer-Policy;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "{proxy.referrer_policy}" always;"""
+    if proxy.tls:
+        security_headers += """
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000" always;"""
     if proxy.tls and proxy.acme_webroot:
         http = f"""server {{
     listen 80;
     server_name {proxy.domain};
+    server_tokens off;
     location ^~ /.well-known/acme-challenge/ {{
         root {proxy.acme_webroot};
         default_type text/plain;
@@ -41,6 +50,7 @@ def render_proxy(deployment: Deployment) -> str:
         http = f"""server {{
     listen 80;
     server_name {proxy.domain};
+    server_tokens off;
     return 308 https://{proxy.domain}$request_uri;
 }}
 
@@ -49,9 +59,11 @@ def render_proxy(deployment: Deployment) -> str:
         http = f"""server {{
     listen 80;
     server_name {proxy.domain};
+    server_tokens off;
     location / {{
         proxy_pass {proxy.upstream};
 {headers}
+{security_headers}
     }}
 }}
 
@@ -61,11 +73,13 @@ def render_proxy(deployment: Deployment) -> str:
     return http + f"""server {{
     listen 443 ssl;
     server_name {proxy.domain};
+    server_tokens off;
     ssl_certificate {proxy.certificate};
     ssl_certificate_key {proxy.certificate_key};
     location / {{
         proxy_pass {proxy.upstream};
 {headers}
+{security_headers}
     }}
 }}
 """
