@@ -130,6 +130,7 @@ class HttpProxy:
     certificate: str | None
     certificate_key: str | None
     websocket: bool = False
+    acme_webroot: str | None = None
 
 
 @dataclass(frozen=True)
@@ -327,6 +328,13 @@ class Deployment:
             websocket = proxy_data.get("websocket", False)
             if not isinstance(websocket, bool):
                 raise ConfigError(f"{source_name}: http_proxy.websocket must be boolean")
+            acme_webroot = proxy_data.get("acme_webroot")
+            if acme_webroot is not None:
+                if not tls:
+                    raise ConfigError(f"{source_name}: http_proxy.acme_webroot requires TLS")
+                if not isinstance(acme_webroot, str):
+                    raise ConfigError(f"{source_name}: http_proxy.acme_webroot must be a path")
+                acme_webroot = safe_absolute(acme_webroot, f"{source_name}: http_proxy.acme_webroot")
             if tls:
                 certificate = safe_absolute(str(_required(proxy_data, "certificate", source_name)), source_name)
                 certificate_key = safe_absolute(str(_required(proxy_data, "certificate_key", source_name)), source_name)
@@ -334,7 +342,8 @@ class Deployment:
                 if proxy_data.get("certificate") or proxy_data.get("certificate_key"):
                     raise ConfigError(f"{source_name}: HTTP-only proxy must not declare certificates")
                 certificate = certificate_key = None
-            proxy = HttpProxy(proxy_name, domain, upstream, tls, certificate, certificate_key, websocket)
+            proxy = HttpProxy(proxy_name, domain, upstream, tls, certificate, certificate_key,
+                              websocket, acme_webroot)
         timer_data = data.get("timer")
         timer = None
         if timer_data is not None:

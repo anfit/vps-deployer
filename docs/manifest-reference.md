@@ -105,6 +105,10 @@ http_proxy:
 
 TLS defaults to `true` for backward compatibility. When enabled, both
 certificate paths are required; when disabled, certificate fields are rejected.
+For HTTP-01 certificate renewal through a Certbot webroot, optionally set
+`acme_webroot` to the same absolute webroot configured for Certbot. The HTTP
+listener serves only `/.well-known/acme-challenge/` from that directory and
+continues redirecting other paths to HTTPS.
 
 ### Service
 

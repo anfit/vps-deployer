@@ -22,13 +22,31 @@ def render_proxy(deployment: Deployment) -> str:
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";"""
-    http = f"""server {{
+    if proxy.tls and proxy.acme_webroot:
+        http = f"""server {{
+    listen 80;
+    server_name {proxy.domain};
+    location ^~ /.well-known/acme-challenge/ {{
+        root {proxy.acme_webroot};
+        default_type text/plain;
+        try_files $uri =404;
+    }}
+    location / {{
+        return 308 https://{proxy.domain}$request_uri;
+    }}
+}}
+
+"""
+    elif proxy.tls:
+        http = f"""server {{
     listen 80;
     server_name {proxy.domain};
     return 308 https://{proxy.domain}$request_uri;
 }}
 
-""" if proxy.tls else f"""server {{
+"""
+    else:
+        http = f"""server {{
     listen 80;
     server_name {proxy.domain};
     location / {{
